@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Receipt Database</title>
+
+<style>
+body, input, select, table, button {
+  font-family: "Arial Narrow", Arial, sans-serif;
+}
+
+@page { size: A4; margin: 8mm; }
+
+@media print {
+  html, body {
+    width: 210mm;
+    height: 297mm;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  @page { margin: 0; }
+  body { margin: 8mm; }
+  .no-print { display: none !important; }
+  .page { box-shadow: none; border-radius: 0; margin: 0; width: 100%; }
+}
+
+body {
+  background: #f5f5f5;
+  margin: 0;
+  padding: 12px;
+}
+
+.page {
+  max-width: 880px;
+  background: white;
+  padding: 14px 16px;
+  margin: 0 auto;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+}
+
+h1 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 6px;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Under-title date displays */
+#monthYearDisplay {
+  text-align:center;
+  font-size:1rem;
+  font-weight:bold;
+  margin-bottom:4px;
+}
+
+#weekRangeDisplay {
+  text-align:center;
+  font-size:0.9rem;
+  color:#555;
+  margin-bottom:10px;
+}
+
+/* Header fields layout */
+.header-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.field label {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.field input,
+.field select {
+  padding: 4px 6px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  font-size: 0.88rem;
+}
+
+/* Conditional sections */
+.conditional-box {
+  margin-top: 10px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: #fafafa;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+.conditional-box .field {
+  margin-bottom: 6px;
+}
+
+/* Table styling */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+  font-size: 0.86rem;
+}
+
+thead th {
+  padding: 4px 4px;
+  background: #f0f0f0;
+  border-bottom: 1px solid #ccc;
+  text-align: center;
+}
+
+/* 8 columns total now */
+thead th:first-child  { width: 24px; }  /* checkbox */
+thead th:nth-child(2) { width: 85px; }  /* Service No. */
+thead th:nth-child(3) { width: 140px; } /* Documents */
+thead th:nth-child(4) { width: 160px; } /* IEC Name */
+thead th:nth-child(5) { width: 70px; }  /* Gender */
+thead th:nth-child(6) { width: 50px; }  /* Qty */
+thead th:nth-child(7) { width: 80px; }  /* Unit Price */
+thead th:nth-child(8) { width: 90px; }  /* Total */
+
+tbody td {
+  padding: 2px 4px;
+  border-bottom: 1px solid #eee;
+}
+
+.service {
+  width: 80px;
+  padding: 3px;
+  font-size: 0.82rem;
+}
+
+.doc-label {
+  display: block;
+  padding: 2px 4px;
+}
+
+.iec-name {
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 0.82rem;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.iec-gender {
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 0.82rem;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.qty {
+  width: 48px;
+  padding: 2px;
+  font-size: 0.8rem;
+}
+
+.unit {
+  width: 80px;
+  padding: 2px;
+  text-align: right;
+  font-size: 0.82rem;
+}
+
+.line {
+  text-align:right;
+}
+
+tfoot td {
+  padding: 6px 4px;
+  font-weight: bold;
+  border-top: 1px solid #ccc;
+  font-size: 0.9rem;
+}
+
+/* Controls */
+.controls-bar {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.controls-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+
+.btn-primary { background: #2563eb; color: white; }
+.btn-secondary { background: #e5e7eb; color: #111827; }
+.btn-save { background: #52D62F; color: white; }
+
+.hidden-row { display: none !important; }
+</style>
+</head>
+
+<body>
+<div class="page">
+
+  <h1>Receipt Database</h1>
+
+  <!-- MONTH + YEAR -->
+  <div id="monthYearDisplay"></div>
+
+  <!-- WEEK RANGE -->
+  <div id="weekRangeDisplay"></div>
+
+  <!-- TOP FIELDS -->
+  <div class="header-grid">
+    <div class="field">
+      <label>OR Number:</label>
+      <input id="orNumber" readonly>
+    </div>
+
+    <div class="field">
+      <label>Date:</label>
+      <input type="date" id="date">
+    </div>
+
+    <div class="field">
+      <label>Prepared By:</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <select id="preparedBy">
+          <option value="">Select…</option>
+          <option value="Jae V.">Jae V.</option>
+          <option value="Manny B.">Manny B.</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:4px; font-size:0.8rem;">
+          <input type="checkbox" id="preparedByDefault">
+          Default
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Transaction Type:</label>
+      <select id="transactionType">
+        <option value="">Select…</option>
+        <option>Accreditation - Overseas Performing Artist (OPAs)</option>
+        <option>Accreditation - Skilled Worker</option>
+        <option>Accreditation with FRA - Skilled Worker</option>
+        <option>Verification - Basic</option>
+        <option>Verification - Overseas Performing Artist (OPAs)</option>
+        <option>Verification - Seafarer</option>
+      </select>
+    </div>
+
+    <!-- Row 3: OFW Visa + Visa Type -->
+    <div class="field">
+      <label>OFW Visa:</label>
+      <select id="ofwVisa">
+        <option value="">Select…</option>
+        <option>E-1</option>
+        <option>E-2</option>
+        <option>E-3</option>
+        <option>E-4</option>
+        <option>E-5</option>
+        <option>E-6</option>
+        <option>E-7</option>
+        <option>E-8</option>
+        <option>E-9</option>
+        <option>F-1</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Visa Type:</label>
+      <select id="visaType">
+        <option value="">Select…</option>
+        <option>Change Employer</option>
+        <option>Change Jobsite</option>
+        <option>E9 to E7</option>
+        <option>New</option>
+        <option>OPAs</option>
+        <option>Renewal</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- CONDITIONAL: OPAs -->
+  <div id="opasFields" class="conditional-box" style="display:none;">
+    <div class="field">
+      <label>Promoter:</label>
+      <input id="opasPromoter">
+    </div>
+    <div class="field">
+      <label>Philippine Recruitment Agency:</label>
+      <input id="opasPRA">
+    </div>
+    <div class="field">
+      <label>Venue:</label>
+      <input id="opasVenue">
+    </div>
+  </div>
+
+  <!-- CONDITIONAL: Skilled Worker -->
+  <div id="skilledFields" class="conditional-box" style="display:none;">
+    <div class="field">
+      <label>Principal:</label>
+      <input id="swPrincipal">
+    </div>
+    <div class="field">
+      <label>Foreign Recruitment Agency:</label>
+      <input id="swFRA">
+    </div>
+    <div class="field">
+      <label>Philippine Recruitment Agency:</label>
+      <input id="swPRA">
+    </div>
+  </div>
+
+  <!-- CONDITIONAL: Seafarer -->
+  <div id="seafarerFields" class="conditional-box" style="display:none;">
+    <div class="field">
+      <label>Principal:</label>
+      <input id="seaPrincipal">
+    </div>
+    <div class="field">
+      <label>Philippine Recruitment Agency:</label>
+      <input id="seaPRA">
+    </div>
+  </div>
+
+  <!-- CONDITIONAL: Verification - Basic -->
+  <div id="basicFields" class="conditional-box" style="display:none;">
+    <div class="field">
+      <label>Employer Name:</label>
+      <input id="basicEmployer">
+    </div>
+    <div class="field">
+      <label>Company Name:</label>
+      <input id="basicCompany">
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <table>
+    <thead>
+      <tr>
+        <th></th>
+        <th>Service No.</th>
+        <th>Documents</th>
+        <th>IEC Name</th>
+        <th>Gender</th>
+        <th>Qty</th>
+        <th>Unit Price</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody id="items-body"></tbody>
+    <tfoot>
+      <tr>
+        <td colspan="7" style="text-align:right;">Grand Total (₩):</td>
+        <td id="grand-total">0</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- CONTROLS -->
+  <div class="controls-bar no-print">
+    <div class="controls-left">
+      <div class="controls-row">
+        <select id="new-doc-type">
+          <option value="">Select document…</option>
+          <option value="Affidavit of Undertaking">Affidavit of Undertaking</option>
+          <option value="Affidavit of Undertaking (FRA)">Affidavit of Undertaking (FRA)</option>
+          <option value="Affidavit of Undertaking (Principal)">Affidavit of Undertaking (Principal)</option>
+          <option value="Board Resolution (Optional)">Board Resolution (Optional)</option>
+          <option value="Business License">Business License</option>
+          <option value="Business License (Principal)">Business License (Principal)</option>
+          <option value="Business License (Venue)">Business License (Venue)</option>
+          <option value="Business Registration (FRA)">Business Registration (FRA)</option>
+          <option value="Business Registration (Principal)">Business Registration (Principal)</option>
+          <option value="Business Registration (Promoter)">Business Registration (Promoter)</option>
+          <option value="Business Registration (Venue)">Business Registration (Venue)</option>
+          <option value="Certificate of Employment">Certificate of Employment</option>
+          <option value="Contingency Plan">Contingency Plan</option>
+          <option value="Contingency Plan (FRA)">Contingency Plan (FRA)</option>
+          <option value="Contingency Plan (Principal)">Contingency Plan (Principal)</option>
+          <option value="Dispatch Contract">Dispatch Contract</option>
+          <option value="IEC">IEC</option>
+          <option value="Job Order">Job Order</option>
+          <option value="Manpower Request">Manpower Request</option>
+          <option value="Manning Agreement">Manning Agreement</option>
+          <option value="Master Employment Contract">Master Employment Contract</option>
+          <option value="Recruitment Agreement">Recruitment Agreement</option>
+          <option value="Recruitment Agreement (FRA to PRA)">Recruitment Agreement (FRA to PRA)</option>
+          <option value="Recruitment Agreement (Principal to FRA)">Recruitment Agreement (Principal to FRA)</option>
+          <option value="Special Power of Attorney">Special Power of Attorney</option>
+          <option value="Special Power of Attorney (FRA & PRA)">Special Power of Attorney (FRA & PRA)</option>
+          <option value="Special Power of Attorney (Principal & FRA)">Special Power of Attorney (Principal & FRA)</option>
+        </select>
+        <button class="btn btn-secondary" id="add-row-btn">ADD DOCUMENT</button>
+        <button class="btn btn-secondary" id="show-hidden-btn">SHOW ALL</button>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-secondary" id="clear-btn">CLEAR</button>
+        <button class="btn btn-secondary" id="view-prev-btn">VIEW PREVIOUS</button>
+      </div>
+    </div>
+
+    <div class="controls-bottom no-print" style="text-align:right;">
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-primary" id="print-btn">PRINT</button>
+        <button class="btn btn-save" id="save-btn">SAVE TO SHEETS</button>
+      </div>
+      <button class="btn btn-secondary" id="view-db-btn" style="margin-top:6px;">VIEW DATABASE</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* --------------------------------------------
+   CONSTANTS
+--------------------------------------------- */
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz1u94ZGxAMDVa9RWv6AdLb1jMcTpIsdtsA0LMld1jgJ46W60PTWqH69Te7_O58Yf-LNw/exec";
+const DEFAULT_UNIT_PRICE = 13420;
+let BASE_SERVICE_NUMBER = "000-000"; // updated per form
+
+/* --------------------------------------------
+   DOCUMENT SETS PER TRANSACTION TYPE
+--------------------------------------------- */
+const DOC_SETS = {
+  // 1) Accreditation – OPAs
+  "Accreditation - Overseas Performing Artist (OPAs)": [
+    "Recruitment Agreement",
+    "Special Power of Attorney",
+    "Affidavit of Undertaking",
+    "Contingency Plan",
+    "Business License (Principal)",
+    "Business License (Venue)",
+    "Dispatch Contract",
+    "Job Order",
+    "Manpower Request",
+    "Master Employment Contract"
+  ],
+
+  // 2) Verification – OPAs
+  "Verification - Overseas Performing Artist (OPAs)": [
+    "Job Order",
+    "Manpower Request",
+    "Business Registration (Venue)",
+    "Dispatch Contract",
+    "Affidavit of Undertaking",
+    "IEC"
+  ],
+
+  // 3) Accreditation – Skilled Worker
+  "Accreditation - Skilled Worker": [
+    "Recruitment Agreement",
+    "Special Power of Attorney",
+    "Affidavit of Undertaking",
+    "Contingency Plan",
+    "Business License (Principal)",
+    "Job Order",
+    "Master Employment Contract"
+  ],
+
+  // 4) Accreditation with FRA – Skilled Worker
+  "Accreditation with FRA - Skilled Worker": [
+    "Recruitment Agreement (Principal to FRA)",
+    "Recruitment Agreement (FRA to PRA)",
+    "Special Power of Attorney (Principal & FRA)",
+    "Special Power of Attorney (FRA & PRA)",
+    "Affidavit of Undertaking (Principal)",
+    "Affidavit of Undertaking (FRA)",
+    "Contingency Plan (Principal)",
+    "Contingency Plan (FRA)",
+    "Business Registration (Principal)",
+    "Business Registration (FRA)",
+    "Job Order",
+    "Manpower Request",
+    "Master Employment Contract"
+  ],
+
+  // 5) Verification – Seafarer
+  "Verification - Seafarer": [
+    "Manning Agreement",
+    "Special Power of Attorney",
+    "Business License",
+    "Board Resolution (Optional)"
+  ],
+
+  // 6) Verification – Basic
+  "Verification - Basic": [
+    "IEC"
+  ],
+
+  default: []
+};
+
+const itemsBody = document.getElementById("items-body");
+const grandTotalEl = document.getElementById("grand-total");
+
+/* --------------------------------------------
+   UTILITY FUNCTIONS
+--------------------------------------------- */
+function formatNum(x){
+  return Number(x || 0).toLocaleString("ko-KR");
+}
+
+function monthCode(dateStr) {
+  const d = new Date(dateStr);
+  const m = d.getMonth() + 1; // 1–12
+  return String(m).padStart(3, "0"); // 001–012
+}
+
+async function fetchLatestNumbers() {
+  const res = await fetch(WEB_APP_URL);
+  if (!res.ok) throw new Error("Network error fetching last numbers.");
+  return await res.json(); // { lastOR, lastService }
+}
+
+/* --------------------------------------------
+   DATE DISPLAYS — MONTH/YEAR + WEEK RANGE
+--------------------------------------------- */
+function updateDateDisplays() {
+  const dateInput = document.getElementById("date").value;
+  if (!dateInput) return;
+
+  const selected = new Date(dateInput);
+
+  // Month + Year
+  const monthYearOptions = { month: "long", year: "numeric" };
+  document.getElementById("monthYearDisplay").textContent =
+    selected.toLocaleDateString("en-US", monthYearOptions);
+
+  // Week Range (Sunday → Thursday)
+  const day = selected.getDay(); // 0=Sunday
+  const diffToSunday = day;
+  const diffToThursday = 4 - day;
+
+  const sunday = new Date(selected);
+  sunday.setDate(selected.getDate() - diffToSunday);
+
+  const thursday = new Date(selected);
+  thursday.setDate(selected.getDate() + diffToThursday);
+
+  const fmt = (d) =>
+    d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+
+  document.getElementById("weekRangeDisplay").textContent =
+    `${fmt(sunday)} – ${fmt(thursday)}`;
+}
+
+/* --------------------------------------------
+   PRICING LOGIC
+--------------------------------------------- */
+function getUnitPriceForDoc(docType) {
+  if (
+    docType.includes("Recruitment Agreement") ||
+    docType === "Manning Agreement"
+  ) {
+    return 40260;
+  }
+  return DEFAULT_UNIT_PRICE;
+}
+
+/* --------------------------------------------
+   TABLE MANAGEMENT
+--------------------------------------------- */
+function loadDocsForType(type) {
+  itemsBody.innerHTML = "";
+  const docs = DOC_SETS[type] || DOC_SETS.default;
+  docs.forEach(doc => createItemRow(doc));
+  recalcGrand();
+  autoFillServiceRows();
+}
+
+function createItemRow(docType = "", options = {}) {
+  const tr = document.createElement("tr");
+  tr.classList.add("item-row");
+
+  // Checkbox
+  const tdInclude = document.createElement("td");
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.classList.add("include");
+  cb.checked = !!options.include;
+  tdInclude.appendChild(cb);
+  tr.appendChild(tdInclude);
+
+  // Service No
+  const tdService = document.createElement("td");
+  const serviceInput = document.createElement("input");
+  serviceInput.classList.add("service");
+  serviceInput.value = options.serviceNo || "";
+  tdService.appendChild(serviceInput);
+  tr.appendChild(tdService);
+
+  // Document
+  const tdDoc = document.createElement("td");
+  const docSpan = document.createElement("span");
+  docSpan.classList.add("doc-label");
+  docSpan.textContent = docType;
+  tdDoc.appendChild(docSpan);
+  tr.appendChild(tdDoc);
+
+  // IEC name column
+  const tdIEC = document.createElement("td");
+  if (docType === "IEC") {
+    const iecInput = document.createElement("input");
+    iecInput.classList.add("iec-name");
+    iecInput.placeholder = "Enter name";
+    iecInput.value = options.iecName || "";
+    tdIEC.appendChild(iecInput);
+  }
+  tr.appendChild(tdIEC);
+
+  // Gender column (only for IEC)
+  const tdGender = document.createElement("td");
+  if (docType === "IEC") {
+    const genderSelect = document.createElement("select");
+    genderSelect.classList.add("iec-gender");
+    const genders = ["", "Male", "Female"];
+    genders.forEach(g => {
+      const opt = document.createElement("option");
+      opt.value = g;
+      opt.textContent = g || "Select…";
+      genderSelect.appendChild(opt);
+    });
+    genderSelect.value = options.iecGender || "";
+    tdGender.appendChild(genderSelect);
+  }
+  tr.appendChild(tdGender);
+
+  // Quantity
+  const tdQty = document.createElement("td");
+  const qtySelect = document.createElement("select");
+  qtySelect.classList.add("qty");
+  for (let i = 0; i <= 10; i++) {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = i;
+    qtySelect.appendChild(opt);
+  }
+  qtySelect.value = options.quantity || "0";
+  tdQty.appendChild(qtySelect);
+  tr.appendChild(tdQty);
+
+  // Unit Price
+  const tdUnit = document.createElement("td");
+  const unitInput = document.createElement("input");
+  unitInput.classList.add("unit");
+  unitInput.readOnly = true;
+  const unitPrice = options.unitPrice || getUnitPriceForDoc(docType);
+  unitInput.value = "₩" + formatNum(unitPrice);
+  tdUnit.appendChild(unitInput);
+  tr.appendChild(tdUnit);
+
+  // Line total
+  const tdLine = document.createElement("td");
+  tdLine.classList.add("line");
+  tdLine.textContent = "0";
+  tr.appendChild(tdLine);
+
+  // Events
+  cb.addEventListener("change", () => {
+    qtySelect.value = cb.checked ? "1" : "0";
+    recalcRow(tr);
+  });
+
+  qtySelect.addEventListener("change", () => recalcRow(tr));
+
+  itemsBody.appendChild(tr);
+  recalcRow(tr);
+}
+
+function recalcRow(row) {
+  const cb = row.querySelector(".include").checked;
+  const qty = Number(row.querySelector(".qty").value || 0);
+  const unitPrice = Number(row.querySelector(".unit").value.replace(/\D/g, "") || 0);
+  const total = cb ? qty * unitPrice : 0;
+  row.querySelector(".line").textContent = formatNum(total);
+  recalcGrand();
+}
+
+function recalcGrand() {
+  let sum = 0;
+  document.querySelectorAll(".line").forEach(td => {
+    sum += Number(td.textContent.replace(/,/g, "") || 0);
+  });
+  grandTotalEl.textContent = formatNum(sum);
+}
+
+/* Fill service numbers in all rows based on BASE_SERVICE_NUMBER */
+function autoFillServiceRows() {
+  if (!BASE_SERVICE_NUMBER || BASE_SERVICE_NUMBER === "000-000") return;
+  const [monthPart, startCount] = BASE_SERVICE_NUMBER.split("-");
+  let counter = Number(startCount);
+
+  document.querySelectorAll(".item-row").forEach(row => {
+    const serviceInput = row.querySelector(".service");
+    serviceInput.value = `${monthPart}-${String(counter).padStart(3, "0")}`;
+    counter++;
+  });
+}
+
+/* --------------------------------------------
+   IEC VALIDATION BEFORE PRINT (gender optional)
+--------------------------------------------- */
+function validateIECBeforePrint() {
+  for (const row of document.querySelectorAll(".item-row")) {
+    const doc = row.querySelector(".doc-label").textContent.trim();
+    const include = row.querySelector(".include").checked;
+    if (doc === "IEC" && include) {
+      const iecInput = row.querySelector(".iec-name");
+      if (!iecInput || !iecInput.value.trim()) {
+        alert("Please enter a name for IEC before printing.");
+        return false;
+      }
+      // gender is optional
+    }
+  }
+  return true;
+}
+
+/* --------------------------------------------
+   GATHER DATA FOR SAVING
+--------------------------------------------- */
+function gatherData() {
+  const items = [];
+  document.querySelectorAll(".item-row").forEach(row => {
+    if (!row.querySelector(".include").checked) return;
+
+    const doc = row.querySelector(".doc-label").textContent.trim();
+    const serviceNo = row.querySelector(".service").value.trim();
+    const qty = Number(row.querySelector(".qty").value || 0);
+    const unitPrice = Number(row.querySelector(".unit").value.replace(/\D/g, "") || 0);
+    const lineTotal = Number(row.querySelector(".line").textContent.replace(/,/g, "") || 0);
+
+    const iecName = row.querySelector(".iec-name")?.value.trim() || "";
+    const iecGender = row.querySelector(".iec-gender")?.value || "";
+
+    items.push({
+      serviceNo,
+      document: doc,
+      quantity: qty,
+      unitPrice,
+      lineTotal,
+      iecName,
+      iecGender
+    });
+  });
+
+  return {
+    orNumber: document.getElementById("orNumber").value,
+    date: document.getElementById("date").value,
+    preparedBy: document.getElementById("preparedBy").value,
+    transactionType: document.getElementById("transactionType").value,
+
+    opasPromoter: document.getElementById("opasPromoter")?.value || "",
+    opasPRA: document.getElementById("opasPRA")?.value || "",
+    opasVenue: document.getElementById("opasVenue")?.value || "",
+
+    swPrincipal: document.getElementById("swPrincipal")?.value || "",
+    swFRA: document.getElementById("swFRA")?.value || "",
+    swPRA: document.getElementById("swPRA")?.value || "",
+
+    seaPrincipal: document.getElementById("seaPrincipal")?.value || "",
+    seaPRA: document.getElementById("seaPRA")?.value || "",
+
+    basicEmployer: document.getElementById("basicEmployer")?.value || "",
+    basicCompany: document.getElementById("basicCompany")?.value || "",
+
+    ofwVisa: document.getElementById("ofwVisa").value,
+    visaType: document.getElementById("visaType").value,
+
+    baseServiceNumber: BASE_SERVICE_NUMBER,
+    items,
+    grandTotal: Number(grandTotalEl.textContent.replace(/,/g, "") || 0)
+  };
+}
+
+/* --------------------------------------------
+   SAVE TO GOOGLE SHEETS
+--------------------------------------------- */
+function saveToSheets() {
+  const data = gatherData();
+
+  if (!data.date) {
+    alert("Please select a date before saving.");
+    return;
+  }
+  if (!data.orNumber) {
+    alert("OR Number is missing.");
+    return;
+  }
+
+  fetch(WEB_APP_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(res => {
+    if (res.status === "SUCCESS") {
+      localStorage.setItem("opaLastForm", JSON.stringify(data));
+      alert("Saved to Google Sheet successfully.");
+    } else {
+      alert("Error saving: " + JSON.stringify(res));
+    }
+  })
+  .catch(err => {
+    alert("Failed to connect to Google Sheet: " + err);
+  });
+}
+
+/* --------------------------------------------
+   CLEAR FORM
+--------------------------------------------- */
+async function clearForm() {
+  if (!confirm("Clear the form and load a new OR / Service number?")) return;
+  await initForm(); // reload default state & new numbers
+}
+
+/* --------------------------------------------
+   VIEW PREVIOUS (from localStorage)
+--------------------------------------------- */
+function viewPrevious() {
+  const raw = localStorage.getItem("opaLastForm");
+  if (!raw) {
+    alert("No previously saved form found in this browser.");
+    return;
+  }
+  const data = JSON.parse(raw);
+
+  document.getElementById("orNumber").value = data.orNumber || "";
+  document.getElementById("date").value = data.date || "";
+  document.getElementById("preparedBy").value = data.preparedBy || "";
+  document.getElementById("transactionType").value = data.transactionType || "";
+  document.getElementById("ofwVisa").value = data.ofwVisa || "";
+  document.getElementById("visaType").value = data.visaType || "";
+
+  updateDateDisplays();
+
+  // Conditional boxes
+  document.getElementById("opasFields").style.display = "none";
+  document.getElementById("skilledFields").style.display = "none";
+  document.getElementById("seafarerFields").style.display = "none";
+  document.getElementById("basicFields").style.display = "none";
+
+  const type = data.transactionType || "";
+  if (type.includes("Overseas Performing Artist")) {
+    document.getElementById("opasFields").style.display = "block";
+    document.getElementById("opasPromoter").value = data.opasPromoter || "";
+    document.getElementById("opasPRA").value = data.opasPRA || "";
+    document.getElementById("opasVenue").value = data.opasVenue || "";
+  } else if (type.includes("Skilled Worker")) {
+    document.getElementById("skilledFields").style.display = "block";
+    document.getElementById("swPrincipal").value = data.swPrincipal || "";
+    document.getElementById("swFRA").value = data.swFRA || "";
+    document.getElementById("swPRA").value = data.swPRA || "";
+  } else if (type === "Verification - Seafarer") {
+    document.getElementById("seafarerFields").style.display = "block";
+    document.getElementById("seaPrincipal").value = data.seaPrincipal || "";
+    document.getElementById("seaPRA").value = data.seaPRA || "";
+  } else if (type === "Verification - Basic") {
+    document.getElementById("basicFields").style.display = "block";
+    document.getElementById("basicEmployer").value = data.basicEmployer || "";
+    document.getElementById("basicCompany").value = data.basicCompany || "";
+  }
+
+  // Rebuild items
+  itemsBody.innerHTML = "";
+  if (data.items && data.items.length) {
+    data.items.forEach(item => {
+      createItemRow(item.document, {
+        include: true,
+        serviceNo: item.serviceNo,
+        quantity: item.quantity,
+        iecName: item.iecName,
+        iecGender: item.iecGender,
+        unitPrice: item.unitPrice
+      });
+    });
+  }
+  recalcGrand();
+
+  BASE_SERVICE_NUMBER = data.baseServiceNumber || "000-000";
+}
+
+/* --------------------------------------------
+   INIT FORM (NEW BLANK WITH NEW OR / SERVICE NUMBER)
+--------------------------------------------- */
+async function initForm() {
+  const today = new Date();
+  document.getElementById("date").value = today.toISOString().split("T")[0];
+  updateDateDisplays();
+
+  // Default transaction type
+  const defaultType = "Verification - Basic";
+  document.getElementById("transactionType").value = defaultType;
+
+  // Reset conditional boxes
+  document.getElementById("opasFields").style.display = "none";
+  document.getElementById("skilledFields").style.display = "none";
+  document.getElementById("seafarerFields").style.display = "none";
+  document.getElementById("basicFields").style.display = "block";
+
+  document.getElementById("opasPromoter").value = "";
+  document.getElementById("opasPRA").value = "";
+  document.getElementById("opasVenue").value = "";
+
+  document.getElementById("swPrincipal").value = "";
+  document.getElementById("swFRA").value = "";
+  document.getElementById("swPRA").value = "";
+
+  document.getElementById("seaPrincipal").value = "";
+  document.getElementById("seaPRA").value = "";
+
+  document.getElementById("basicEmployer").value = "";
+  document.getElementById("basicCompany").value = "";
+
+  // Load default Prepared By if saved
+  const savedPrepared = localStorage.getItem("defaultPreparedBy");
+  if (savedPrepared) {
+    document.getElementById("preparedBy").value = savedPrepared;
+    document.getElementById("preparedByDefault").checked = true;
+  } else {
+    document.getElementById("preparedBy").value = "";
+    document.getElementById("preparedByDefault").checked = false;
+  }
+
+  document.getElementById("ofwVisa").value = "";
+  document.getElementById("visaType").value = "";
+
+  // Load docs for default type
+  loadDocsForType(defaultType);
+
+  // Fetch latest OR and Service number from backend
+  try {
+    const numbers = await fetchLatestNumbers();
+    const lastOR = Number(numbers.lastOR || 1740044);
+    const newOR = lastOR + 1;
+    document.getElementById("orNumber").value = newOR;
+
+    const dateVal = document.getElementById("date").value;
+    const code = monthCode(dateVal);
+    const lastService = numbers.lastService || "000-000";
+    const [lastMonth, lastCount] = lastService.split("-");
+    let nextCount = 1;
+    if (lastMonth === code) {
+      nextCount = Number(lastCount || 0) + 1;
+    }
+    BASE_SERVICE_NUMBER = `${code}-${String(nextCount).padStart(3, "0")}`;
+    autoFillServiceRows();
+  } catch (err) {
+    // Fallback if backend not reachable
+    document.getElementById("orNumber").value = "1740045";
+    const dateVal = document.getElementById("date").value;
+    const code = monthCode(dateVal);
+    BASE_SERVICE_NUMBER = `${code}-001`;
+    autoFillServiceRows();
+  }
+
+  recalcGrand();
+}
+
+/* --------------------------------------------
+   SETUP LISTENERS
+--------------------------------------------- */
+function setupListeners() {
+  document.getElementById("transactionType").addEventListener("change", () => {
+    const type = document.getElementById("transactionType").value;
+
+    document.getElementById("opasFields").style.display = "none";
+    document.getElementById("skilledFields").style.display = "none";
+    document.getElementById("seafarerFields").style.display = "none";
+    document.getElementById("basicFields").style.display = "none";
+
+    if (type.includes("Overseas Performing Artist")) {
+      document.getElementById("opasFields").style.display = "block";
+    } else if (type.includes("Skilled Worker")) {
+      document.getElementById("skilledFields").style.display = "block";
+    } else if (type === "Verification - Seafarer") {
+      document.getElementById("seafarerFields").style.display = "block";
+    } else if (type === "Verification - Basic") {
+      document.getElementById("basicFields").style.display = "block";
+    }
+
+    loadDocsForType(type);
+  });
+
+  document.getElementById("date").addEventListener("change", async () => {
+    updateDateDisplays();
+
+    // Recalculate base service number for new date/month using latest service from backend
+    try {
+      const numbers = await fetchLatestNumbers();
+      const dateVal = document.getElementById("date").value;
+      const code = monthCode(dateVal);
+      const lastService = numbers.lastService || "000-000";
+      const [lastMonth, lastCount] = lastService.split("-");
+      let nextCount = 1;
+      if (lastMonth === code) {
+        nextCount = Number(lastCount || 0) + 1;
+      }
+      BASE_SERVICE_NUMBER = `${code}-${String(nextCount).padStart(3, "0")}`;
+      autoFillServiceRows();
+    } catch (err) {
+      const dateVal = document.getElementById("date").value;
+      const code = monthCode(dateVal);
+      BASE_SERVICE_NUMBER = `${code}-001`;
+      autoFillServiceRows();
+    }
+  });
+
+  document.getElementById("add-row-btn").onclick = () => {
+    const sel = document.getElementById("new-doc-type");
+    if (!sel.value) {
+      alert("Please select a document type first.");
+      return;
+    }
+    createItemRow(sel.value);
+    autoFillServiceRows();
+  };
+
+  document.getElementById("show-hidden-btn").onclick = () => {
+    document.querySelectorAll(".hidden-row").forEach(r => r.classList.remove("hidden-row"));
+  };
+
+  document.getElementById("clear-btn").onclick = () => { clearForm(); };
+  document.getElementById("view-prev-btn").onclick = () => { viewPrevious(); };
+
+  document.getElementById("print-btn").onclick = () => {
+    if (!validateIECBeforePrint()) return;
+    document.querySelectorAll(".item-row").forEach(row => {
+      if (!row.querySelector(".include").checked) row.classList.add("hidden-row");
+    });
+    window.print();
+  };
+
+  document.getElementById("save-btn").onclick = () => { saveToSheets(); };
+
+  document.getElementById("view-db-btn").onclick = () => {
+    window.open(
+      "https://docs.google.com/spreadsheets/d/1lBeLOgEYuJYxXIqaSDP72bXLnY02RWU5uQfjDhtIEDk/edit?usp=sharing",
+      "_blank"
+    );
+  };
+
+  // Handle default Prepared By checkbox
+  document.getElementById("preparedByDefault").addEventListener("change", () => {
+    const val = document.getElementById("preparedBy").value;
+    const cb = document.getElementById("preparedByDefault");
+
+    if (cb.checked) {
+      if (!val) {
+        alert("Please select a Prepared By name before setting a default.");
+        cb.checked = false;
+        return;
+      }
+      localStorage.setItem("defaultPreparedBy", val);
+    } else {
+      localStorage.removeItem("defaultPreparedBy");
+    }
+  });
+
+  document.getElementById("preparedBy").addEventListener("change", () => {
+    const cb = document.getElementById("preparedByDefault");
+    if (cb.checked) {
+      const val = document.getElementById("preparedBy").value;
+      if (!val) {
+        cb.checked = false;
+        localStorage.removeItem("defaultPreparedBy");
+        return;
+      }
+      localStorage.setItem("defaultPreparedBy", val);
+    }
+  });
+}
+
+/* --------------------------------------------
+   ON PAGE LOAD
+--------------------------------------------- */
+document.addEventListener("DOMContentLoaded", () => {
+  setupListeners();
+  initForm();
+});
+</script>
+
+</body>
+</html>
